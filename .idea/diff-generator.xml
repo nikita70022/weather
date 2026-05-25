@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="DiffGenerationConfig">
+    <option name="updateChangeLogPath" value="src/test/resources/liquibase/changelog/test-changelog.xml" />
+    <option name="updateDbConnectionName" value="266b4181-4ea0-461b-9305-6f93bc9f017e" />
+  </component>
+</project>
