@@ -3,6 +3,10 @@ spring.datasource.username=postgres
 spring.datasource.password=postgres
 spring.datasource.driver-class-name=org.postgresql.Driver
 
+hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
+hibernate.show_sql=false
+hibernate.format_sql=false
+hibernate.current_session_context_class=org.springframework.orm.hibernate5.SpringSessionContext
 
-weather.api.key=
+weather.api.key=47c904aaaf4387f14b307b15930607ad
 weather.api.url=https://api.openweathermap.org

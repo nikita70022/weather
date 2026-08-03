@@ -1,23 +1,28 @@
 package org.project.weather.services;
 
-import org.hibernate.SessionFactory;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.project.weather.config.TestConfig;
-import org.project.weather.auth.dto.UserRequest;
-import org.project.weather.auth.dto.UserResponse;
-import org.project.weather.user.model.Session;
-import org.project.weather.auth.service.Impl.AuthenticationServiceImpl;
+import org.project.weather.dto.auth.UserLoginRequestDTO;
+import org.project.weather.dto.auth.UserRegistrationRequestDTO;
+import org.project.weather.dto.auth.UserResponseDTO;
+import org.project.weather.exception.UserAlreadyExistsException;
+import org.project.weather.service.AuthenticationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.context.jdbc.SqlConfig;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
-import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_METHOD;
+import static org.springframework.test.context.jdbc.SqlConfig.TransactionMode.ISOLATED;
 
 
 @ExtendWith(SpringExtension.class)
@@ -27,60 +32,60 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 @TestPropertySource(locations = "classpath:application-test.properties")
 public class AuthenticationServiceImplIT {
 
-    @Autowired
-    private final AuthenticationServiceImpl authenticationServiceImpl;
-    private static SessionFactory sessionFactory;
+    private final AuthenticationService authenticationServiceImpl;
 
     @Autowired
-    public AuthenticationServiceImplIT(AuthenticationServiceImpl authenticationServiceImpl,
-                                       SessionFactory sessionFactory) {
-        this.authenticationServiceImpl = authenticationServiceImpl;
-        AuthenticationServiceImplIT.sessionFactory = sessionFactory;
+    public AuthenticationServiceImplIT(AuthenticationService authenticationService) {
+        this.authenticationServiceImpl = authenticationService;
     }
 
-
-    @AfterAll
-    public static void afterAll() {
-        org.hibernate.Session session = sessionFactory.openSession();
-        session.beginTransaction();
-
-        session.createNativeQuery("DROP ALL OBJECTS")
-                .executeUpdate();
-
-        session.getTransaction().commit();
-        session.close();
-    }
-
-    @Transactional
     @Test
+    @Sql(scripts = "/liquibase/h2-scripts/AuthenticationServiceIT/data.sql",
+            executionPhase = BEFORE_TEST_METHOD, config = @SqlConfig(transactionMode = ISOLATED))
+    @Sql(scripts = "/liquibase/h2-scripts/AuthenticationServiceIT/clear_data.sql",
+            executionPhase = BEFORE_TEST_METHOD, config = @SqlConfig(transactionMode = ISOLATED))
     public void givenUserRequest_whenAddToDataBase_thenReturnsUserResponse() {
-        UserRequest userRequest = new UserRequest();
-        userRequest.setLogin("user2");
-        userRequest.setPassword("User123!");
-        UserResponse userResponse = authenticationServiceImpl.addUser(userRequest);
+        UserRegistrationRequestDTO userRegistrationRequestDTO = new UserRegistrationRequestDTO();
+        userRegistrationRequestDTO.setLogin("user2");
+        userRegistrationRequestDTO.setPassword("User123!");
+        UserResponseDTO userResponseDTO = authenticationServiceImpl.addUser(userRegistrationRequestDTO);
 
-        assert userResponse != null;
-        assert "user2".equals(userResponse.getLogin());
-        assertEquals(2, userResponse.getId());
-        assert userResponse.getSession() != null;
+        assert userResponseDTO != null;
+        assert "user2".equals(userResponseDTO.getLogin());
+        assertEquals(1, userResponseDTO.getId());
+        assert userResponseDTO.getSessionId() != null;
     }
 
-    @Transactional
     @Test
+    @Sql(scripts = "/liquibase/h2-scripts/AuthenticationServiceIT/clear_data.sql",
+            executionPhase = BEFORE_TEST_METHOD, config = @SqlConfig(transactionMode = ISOLATED))
+    @Sql(scripts = "/liquibase/h2-scripts/AuthenticationServiceIT/data.sql",
+            executionPhase = BEFORE_TEST_METHOD, config = @SqlConfig(transactionMode = ISOLATED))
     public void givenUserRequest_whenFoundUser_thenReturnsSession() {
-        UserRequest userRequest = new UserRequest();
-        userRequest.setLogin("user1");
-        userRequest.setPassword("User123!");
-        java.util.Optional<Session> session = authenticationServiceImpl.authenticate(userRequest);
+        UserLoginRequestDTO userLoginRequestDTO = new UserLoginRequestDTO();
+        userLoginRequestDTO.setLogin("user1");
+        userLoginRequestDTO.setPassword("User123!");
+        java.util.Optional<UUID> sessionId = authenticationServiceImpl.authenticate(userLoginRequestDTO);
 
-        assert session.isPresent();
+        assert sessionId.isPresent();
     }
 
-    @Transactional
+
     @Test
-    public void givenUsername_whenFoundUser_thenReturnsBoolean() throws Exception {
-        assert authenticationServiceImpl.existByLogin("user1");
+    @Sql(scripts = "/liquibase/h2-scripts/AuthenticationServiceIT/clear_data.sql",
+            executionPhase = BEFORE_TEST_METHOD, config = @SqlConfig(transactionMode = ISOLATED))
+    @Sql(scripts = "/liquibase/h2-scripts/AuthenticationServiceIT/data.sql",
+            executionPhase = BEFORE_TEST_METHOD, config = @SqlConfig(transactionMode = ISOLATED))
+    public void givenUsername_whenAddUser_thenThrowsException() {
+        UserRegistrationRequestDTO userRegistrationRequestDTO = new UserRegistrationRequestDTO();
+        userRegistrationRequestDTO.setLogin("user1");
+        userRegistrationRequestDTO.setPassword("User123!");
+
+        assertThrows(
+                UserAlreadyExistsException.class,
+                () -> {
+                    authenticationServiceImpl.addUser(userRegistrationRequestDTO);
+                }
+        );
     }
-
-
 }

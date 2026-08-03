@@ -8,14 +8,7 @@
 
     <changeSet id="1" author="test">
         <sqlFile
-                path="classpath:liquibase/h2/schema-h2.sql"
-                relativeToChangelogFile="false"/>
+                path="../h2-scripts/schema-h2.sql"
+                relativeToChangelogFile="true"/>
     </changeSet>
-
-    <changeSet id="2" author="test">
-        <sqlFile
-                path="classpath:liquibase/h2/data.sql"
-                relativeToChangelogFile="false"/>
-    </changeSet>
-
 </databaseChangeLog>
